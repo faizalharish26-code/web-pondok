@@ -100,6 +100,13 @@ const SekretarisModule = (() => {
   }
 
   function renderKamar(db, canEdit) {
+    if (typeof SarprasModule !== 'undefined' && SarprasModule.syncAllKamarFromSarpras) {
+      let synced = false;
+      Store.update((state) => {
+        synced = SarprasModule.syncAllKamarFromSarpras(state);
+      });
+      if (synced) db = Store.get();
+    }
     return `
       <div class="flex justify-between items-center mb-4">
         <h3 class="text-base font-bold text-slate-900">Daftar Kamar &amp; Komplek Asrama</h3>
@@ -114,7 +121,14 @@ const SekretarisModule = (() => {
             return `<span class="font-semibold text-emerald-700">${count}</span> / ${r.kapasitas} santri`;
           } },
           { label: 'Ketua Kamar', key: 'ketua' },
-          { label: 'Kondisi', render: (r) => UI.statusBadge(r.kondisi) }
+          { label: 'Kondisi', render: (r) => UI.statusBadge(r.kondisi) },
+          {
+            label: 'Aksi',
+            align: 'right',
+            render: (r) => canEdit
+              ? `<button onclick="SekretarisModule.openKamarModal('${r.id}')" class="px-2.5 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-semibold cursor-pointer">Edit</button>`
+              : '-'
+          }
         ],
         rows: db.kamar
       })}
@@ -275,22 +289,58 @@ const SekretarisModule = (() => {
     App.renderCurrentModule();
   }
 
-  function openKamarModal() {
-    UI.openModal('Tambah Kamar Asrama', `
-      <form onsubmit="SekretarisModule.saveSimple(event, 'kamar', 'K')" class="space-y-3.5">
-        <input name="nama" required placeholder="Nama Kamar (cth: Al-Farabi 01)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-        <input name="komplek" required placeholder="Komplek (cth: Putra Utara)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-        <div class="grid grid-cols-2 gap-3">
-          <input name="kapasitas" type="number" required value="12" placeholder="Kapasitas" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-          <input name="ketua" required placeholder="Ketua Kamar" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+  function openKamarModal(editId = '') {
+    const k = editId ? Store.get().kamar.find((x) => x.id === editId) : null;
+    UI.openModal(k ? 'Edit Data Kamar Asrama' : 'Tambah Kamar Asrama', `
+      <form onsubmit="SekretarisModule.saveKamar(event, '${editId}')" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Kamar</label>
+          <input name="nama" required value="${UI.esc(k?.nama || '')}" placeholder="cth: Al-Farabi 01" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
         </div>
-        <input name="kondisi" value="Baik" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Komplek</label>
+          <input name="komplek" required value="${UI.esc(k?.komplek || '')}" placeholder="cth: Putra Utara" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Kapasitas</label>
+            <input name="kapasitas" type="number" required value="${UI.esc(k?.kapasitas || 12)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-600 mb-1">Ketua Kamar</label>
+            <input name="ketua" required value="${UI.esc(k?.ketua || '')}" placeholder="Ketua Kamar" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          </div>
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Kondisi Kamar</label>
+          <select name="kondisi" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+            ${[...new Set(['Sangat Baik', 'Baik', 'Perlu Perbaikan', 'Rusak Ringan', ...(k?.kondisi ? [k.kondisi] : [])])].map((cond) => `<option ${k?.kondisi === cond ? 'selected' : ''}>${UI.esc(cond)}</option>`).join('')}
+          </select>
+        </div>
         <div class="flex justify-end gap-2">
           <button type="button" onclick="UI.closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold cursor-pointer">Batal</button>
           <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-sm font-semibold cursor-pointer">Simpan</button>
         </div>
       </form>
     `);
+  }
+
+  function saveKamar(e, editId) {
+    e.preventDefault();
+    const obj = Object.fromEntries(new FormData(e.target).entries());
+    obj.kapasitas = Number(obj.kapasitas) || 10;
+    Store.update((db) => {
+      if (editId) {
+        const idx = db.kamar.findIndex((x) => x.id === editId);
+        if (idx >= 0) db.kamar[idx] = { ...db.kamar[idx], ...obj };
+      } else {
+        db.kamar.unshift({ id: Store.nextId('K'), ...obj });
+      }
+    });
+    Store.addLog('Sekretaris', `${editId ? 'Memperbarui' : 'Menambahkan'} kamar ${obj.nama} (${obj.kondisi})`);
+    UI.closeModal();
+    UI.toast('Data kamar tersimpan', 'success');
+    App.renderCurrentModule();
   }
 
   function openPengurusModal() {
@@ -376,6 +426,7 @@ const SekretarisModule = (() => {
     openSantriModal,
     saveSantri,
     openKamarModal,
+    saveKamar,
     openPengurusModal,
     openSuratModal,
     openAgendaModal,

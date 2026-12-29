@@ -122,13 +122,55 @@ const SarprasModule = (() => {
     `;
   }
 
+  function findKamarForKerusakan(db, item) {
+    if (!item || !Array.isArray(db.kamar)) return null;
+    if (item.kamar) {
+      const byField = db.kamar.find((k) => k.nama.toLowerCase() === String(item.kamar).toLowerCase());
+      if (byField) return byField;
+    }
+    const haystack = `${item.fasilitas || ''} ${item.lokasi || ''}`.toLowerCase();
+    return db.kamar.find((k) => haystack.includes(k.nama.toLowerCase())) || null;
+  }
+
+  function syncAllKamarFromSarpras(db) {
+    if (!Array.isArray(db.kamar) || !Array.isArray(db.sarprasKerusakan)) return false;
+    let changed = false;
+    db.kamar.forEach((kamar) => {
+      const related = db.sarprasKerusakan.filter((item) => {
+        const matched = findKamarForKerusakan(db, item);
+        return matched && matched.id === kamar.id;
+      });
+      if (related.length === 0) return;
+
+      const hasActive = related.some((r) => r.status !== 'Selesai');
+      const condLower = (kamar.kondisi || '').toLowerCase();
+      if (hasActive) {
+        if (!condLower.includes('perlu') && !condLower.includes('rusak')) {
+          kamar.kondisi = 'Perlu Perbaikan';
+          changed = true;
+        }
+      } else if (condLower.includes('perlu') || condLower.includes('rusak')) {
+        kamar.kondisi = 'Baik';
+        changed = true;
+      }
+    });
+    return changed;
+  }
+
   function updateKerusakan(id, nextStatus) {
+    let kamarUpdated = '';
     Store.update((db) => {
       const k = db.sarprasKerusakan.find((x) => x.id === id);
-      if (k) k.status = nextStatus;
+      if (k) {
+        k.status = nextStatus;
+        const matched = findKamarForKerusakan(db, k);
+        if (syncAllKamarFromSarpras(db) && matched) {
+          kamarUpdated = matched.nama;
+        }
+      }
     });
-    Store.addLog('Biro Sarpras', `Memperbarui status perbaikan menjadi "${nextStatus}"`);
-    UI.toast(`Status perbaikan: ${nextStatus}`, 'success');
+    Store.addLog('Biro Sarpras', `Memperbarui status perbaikan menjadi "${nextStatus}"${kamarUpdated ? ` (kondisi kamar ${kamarUpdated} disinkronkan)` : ''}`);
+    UI.toast(kamarUpdated ? `Status perbaikan: ${nextStatus} • Kondisi ${kamarUpdated} diperbarui` : `Status perbaikan: ${nextStatus}`, 'success');
     App.renderCurrentModule();
   }
 
@@ -142,14 +184,19 @@ const SarprasModule = (() => {
   }
 
   function openKerusakanModal() {
+    const db = Store.get();
     UI.openModal('Catat Laporan Kerusakan', `
       <form onsubmit="SarprasModule.saveGeneric(event, 'sarprasKerusakan', 'KR')" class="space-y-3.5">
         <input name="fasilitas" required placeholder="Nama Fasilitas / Barang Rusak" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
         <div class="grid grid-cols-2 gap-3">
-          <input name="lokasi" required placeholder="Lokasi (cth: Asrama Putra)" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-          <input name="pelapor" required placeholder="Nama Pelapor" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <select name="kamar" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
+            <option value="">-- Bukan kamar / Fasilitas umum --</option>
+            ${db.kamar.map((k) => `<option value="${UI.esc(k.nama)}">Kamar ${UI.esc(k.nama)}</option>`).join('')}
+          </select>
+          <input name="lokasi" required placeholder="Lokasi / Komplek" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
         </div>
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-3 gap-3">
+          <input name="pelapor" required placeholder="Nama Pelapor" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
           <select name="tingkat" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"><option>Ringan</option><option>Sedang</option><option>Berat</option></select>
           <input name="biayaEstimasi" type="number" required value="100000" placeholder="Estimasi Biaya" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
         </div>
@@ -243,7 +290,10 @@ const SarprasModule = (() => {
     if (obj.biayaEstimasi) obj.biayaEstimasi = Number(obj.biayaEstimasi);
     if (obj.jumlah) obj.jumlah = Number(obj.jumlah);
     if (obj.nilai) obj.nilai = Number(obj.nilai);
-    Store.update((db) => db[key].unshift({ id: Store.nextId(prefix), ...obj }));
+    Store.update((db) => {
+      db[key].unshift({ id: Store.nextId(prefix), ...obj });
+      if (key === 'sarprasKerusakan') syncAllKamarFromSarpras(db);
+    });
     Store.addLog('Biro Sarpras', `Menambah data baru di ${key}`);
     UI.closeModal();
     UI.toast('Data sarpras tersimpan', 'success');
@@ -253,6 +303,7 @@ const SarprasModule = (() => {
   return {
     render,
     setTab,
+    syncAllKamarFromSarpras,
     updateKerusakan,
     kembalikanPinjam,
     openKerusakanModal,

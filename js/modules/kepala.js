@@ -36,7 +36,7 @@ const KepalaModule = (() => {
         { id: 'approvals', label: 'Persetujuan Biro', icon: '✍️', count: pendingApprovals },
         { id: 'announcements', label: 'Pengumuman Resmi', icon: '📢', count: db.announcements.length },
         { id: 'logs', label: 'Log Aktivitas', icon: '🕒', count: db.logs.length },
-        { id: 'settings', label: 'Pengaturan & Akun', icon: '⚙️' }
+        { id: 'settings', label: 'Pengaturan Pondok', icon: '⚙️' }
       ],
       activeTab,
       'KepalaModule.setTab'
@@ -217,7 +217,7 @@ const KepalaModule = (() => {
 
   function renderSettings(db, canEdit) {
     return `
-      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+      <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
         <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
           <h3 class="text-base font-bold text-slate-900 mb-3">Identitas Pondok</h3>
           <form onsubmit="KepalaModule.savePondokMeta(event)" class="space-y-3">
@@ -231,32 +231,25 @@ const KepalaModule = (() => {
             </div>
             ${canEdit ? `<button type="submit" class="w-full py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer">Simpan Identitas</button>` : ''}
           </form>
-
-          <div class="mt-6 pt-5 border-t border-slate-200">
-            <h4 class="text-xs font-bold uppercase tracking-wider text-rose-700 mb-2">Zona Pemeliharaan Data</h4>
-            <p class="text-xs text-slate-500 mb-3">Gunakan Ekspor JSON di sidebar sebelum mengosongkan data.</p>
-            <button onclick="UI.confirmReset()" class="w-full py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-semibold cursor-pointer">
-              Kosongkan Seluruh Data
-            </button>
-          </div>
         </div>
 
-        <div class="lg:col-span-2">
-          <h3 class="text-base font-bold text-slate-900 mb-3">Manajemen Akun Unit &amp; Biro</h3>
-          ${UI.table({
-            columns: [
-              { label: 'Unit / Jabatan', render: (r) => `<div class="font-bold text-slate-900">${r.icon} ${UI.esc(r.title)}</div><div class="text-xs text-slate-500">${UI.esc(r.name)}</div>` },
-              { label: 'Username', render: (r) => `<code class="px-2 py-0.5 rounded bg-slate-100 text-xs font-semibold">${UI.esc(r.username)}</code>` },
-              {
-                label: 'Aksi',
-                align: 'right',
-                render: (r) => canEdit
-                  ? `<button onclick="KepalaModule.openEditAccountModal('${r.id}')" class="px-3 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-semibold cursor-pointer">Atur Akun / Sandi</button>`
-                  : '-'
-              }
-            ],
-            rows: db.accounts
-          })}
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
+          <div>
+            <h3 class="text-base font-bold text-slate-900 mb-2">Backup &amp; Pemeliharaan Data</h3>
+            <p class="text-xs text-slate-500 mb-4">Seluruh data tersimpan otomatis di browser Anda. Gunakan Ekspor JSON untuk membuat salinan cadangan data pondok.</p>
+            <div class="grid grid-cols-2 gap-2.5 mb-5">
+              <button onclick="UI.exportData()" class="py-2.5 px-3 rounded-xl bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-800 text-xs font-semibold cursor-pointer">⬇ Ekspor JSON</button>
+              <button onclick="UI.triggerImport()" class="py-2.5 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 border border-sky-200 text-sky-800 text-xs font-semibold cursor-pointer">⬆ Impor JSON</button>
+            </div>
+          </div>
+
+          <div class="pt-4 border-t border-slate-200">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-rose-700 mb-2">Kosongkan Data</h4>
+            <p class="text-xs text-slate-500 mb-3">Menghapus seluruh catatan santri, keuangan, madin, dan biro yang tersimpan di browser ini.</p>
+            <button onclick="UI.confirmReset()" class="w-full py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-semibold cursor-pointer">
+              🗑 Kosongkan Seluruh Data
+            </button>
+          </div>
         </div>
       </div>
     `;

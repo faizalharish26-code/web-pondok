@@ -36,7 +36,7 @@ const UI = (() => {
     if (['siap ambil', 'jayyid jiddan', 'jayyid', 'diarsipkan', 'bertugas', 'terjadwal', 'kembali'].includes(s)) {
       return badge(status, 'sky');
     }
-    if (['menunggu', 'proses', 'cicilan', 'diproses', 'setrika', 'dicuci', 'sedang diperbaiki', 'menunggu teknisi', 'pemantauan', 'rawat jalan', 'dipinjam'].includes(s)) {
+    if (['menunggu', 'proses', 'cicilan', 'diproses', 'setrika', 'dicuci', 'sedang diperbaiki', 'menunggu teknisi', 'pemantauan', 'rawat jalan', 'dipinjam', 'perlu perbaikan'].includes(s) || s.includes('perlu perbaikan')) {
       return badge(status, 'amber');
     }
     if (['belum lunas', 'belum bayar', 'alfa', 'ditolak', 'sakit', 'rawat uks', 'rusak ringan', 'rusak berat', 'tinggi', 'sedang di luar', 'izin pulang'].includes(s)) {

@@ -24,7 +24,7 @@ const Store = (() => {
     return {
       meta: {
         version: 2,
-        pondokName: 'Pondok Pesantren',
+        pondokName: 'Pondok Pesantren Sunan Kali Jaga',
         tahunAjaran: '2026/2027',
         updatedAt: new Date().toISOString()
       },
@@ -70,6 +70,10 @@ const Store = (() => {
         const parsed = JSON.parse(raw);
         if (!parsed.accounts || !Array.isArray(parsed.accounts) || parsed.accounts.length === 0) {
           parsed.accounts = createDefaultAccounts();
+        }
+        if (!parsed.meta) parsed.meta = { version: 2, tahunAjaran: '2026/2027' };
+        if (!parsed.meta.pondokName || parsed.meta.pondokName === 'Pondok Pesantren' || parsed.meta.pondokName === 'Pondok Pesantren Darul Hikmah') {
+          parsed.meta.pondokName = 'Pondok Pesantren Sunan Kali Jaga';
         }
         cache = parsed;
         return cache;
