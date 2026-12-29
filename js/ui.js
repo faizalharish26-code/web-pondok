@@ -125,6 +125,9 @@ const UI = (() => {
 
   function santriOptions(selectedId = '') {
     const santri = Store.get().santri;
+    if (!santri.length) {
+      return '<option value="">-- Belum ada data santri (tambahkan di menu Sekretaris) --</option>';
+    }
     return santri.map((s) => `<option value="${esc(s.id)}" ${s.id === selectedId ? 'selected' : ''}>${esc(s.nama)} (${esc(s.kamar)} • ${esc(s.kelas)})</option>`).join('');
   }
 
@@ -207,11 +210,11 @@ const UI = (() => {
   }
 
   function confirmReset() {
-    openModal('Reset Data Demo', `
-      <p class="text-sm text-slate-600 mb-5">Semua perubahan lokal akan dikembalikan ke data awal SIMPONDOK (seed data). Lanjutkan?</p>
+    openModal('Kosongkan Seluruh Data', `
+      <p class="text-sm text-slate-600 mb-5">Semua data santri, keuangan, madin, dan biro akan dikosongkan kembali dari awal. Pastikan Anda sudah mengekspor backup JSON jika diperlukan. Lanjutkan?</p>
       <div class="flex justify-end gap-2">
         <button onclick="UI.closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold text-slate-700 hover:bg-slate-50 cursor-pointer">Batal</button>
-        <button onclick="Store.reset(); UI.closeModal(); App.renderCurrentModule(); UI.toast('Data demo dikembalikan ke kondisi awal', 'info')" class="px-4 py-2 rounded-xl bg-amber-600 hover:bg-amber-700 text-sm font-semibold text-white cursor-pointer">Ya, Reset Data</button>
+        <button onclick="Store.resetAll(); UI.closeModal(); App.onAuthChanged(); UI.toast('Seluruh data telah dikosongkan', 'info')" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-sm font-semibold text-white cursor-pointer">Ya, Kosongkan Data</button>
       </div>
     `);
   }

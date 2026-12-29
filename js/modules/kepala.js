@@ -1,4 +1,4 @@
-// Modul Kepala Pondok: Dashboard Eksekutif, Persetujuan Lintas Biro, Pengumuman Resmi, Monitoring Semua Biro
+// Modul Kepala Pondok: Dashboard Eksekutif, Persetujuan Lintas Biro, Pengumuman Resmi, Log & Pengaturan Akun
 
 const KepalaModule = (() => {
   let activeTab = 'overview';
@@ -35,7 +35,8 @@ const KepalaModule = (() => {
         { id: 'overview', label: 'Ringkasan Pondok', icon: '📊' },
         { id: 'approvals', label: 'Persetujuan Biro', icon: '✍️', count: pendingApprovals },
         { id: 'announcements', label: 'Pengumuman Resmi', icon: '📢', count: db.announcements.length },
-        { id: 'logs', label: 'Log Aktivitas', icon: '🕒', count: db.logs.length }
+        { id: 'logs', label: 'Log Aktivitas', icon: '🕒', count: db.logs.length },
+        { id: 'settings', label: 'Pengaturan & Akun', icon: '⚙️' }
       ],
       activeTab,
       'KepalaModule.setTab'
@@ -46,22 +47,51 @@ const KepalaModule = (() => {
     if (activeTab === 'approvals') body = renderApprovals(db, canEdit);
     if (activeTab === 'announcements') body = renderAnnouncements(db, canEdit);
     if (activeTab === 'logs') body = renderLogs(db);
+    if (activeTab === 'settings') body = renderSettings(db, canEdit);
 
     return `${headerStats}${tabNav}${body}`;
   }
 
   function renderOverview(db) {
+    const avgKebersihan = db.kebersihanInspeksi.length
+      ? Math.round(db.kebersihanInspeksi.reduce((a, b) => a + b.totalSkor, 0) / db.kebersihanInspeksi.length)
+      : 0;
+
     const biroCards = [
       { route: 'sekretaris', title: 'Sekretaris', icon: '📋', metric: `${db.kamar.length} Kamar • ${db.surat.length} Surat`, detail: `${db.agenda.length} agenda terjadwal` },
-      { route: 'bendahara', title: 'Bendahara', icon: '💰', metric: `${db.syahriah.filter((s) => s.status === 'Lunas').length}/${db.syahriah.length} Lunas`, detail: 'Syahriah bulan berjalan' },
+      { route: 'bendahara', title: 'Bendahara', icon: '💰', metric: `${db.syahriah.filter((s) => s.status === 'Lunas').length}/${db.syahriah.length} Lunas`, detail: 'Syahriah santri' },
       { route: 'madin', title: 'Madin', icon: '📖', metric: `${db.madinKelas.length} Kelas Marhalah`, detail: `${db.madinJadwal.length} jadwal kitab aktif` },
       { route: 'keamanan', title: 'Biro Keamanan', icon: '🛡️', metric: `${db.keamananIzin.filter((i) => i.status === 'Sedang Di Luar').length} Izin Di Luar`, detail: `${db.keamananPelanggaran.filter((p) => p.status === 'Proses').length} kasus takzir berjalan` },
       { route: 'kesehatan', title: 'Biro Kesehatan', icon: '🩺', metric: `${db.kesehatanKunjungan.filter((k) => k.status === 'Rawat UKS').length} Rawat UKS`, detail: `${db.kesehatanObat.filter((o) => o.stok <= o.minStok).length} stok obat menipis` },
       { route: 'konseling', title: 'Biro Konseling', icon: '💬', metric: `${db.konselingSesi.length} Sesi BK`, detail: `${db.konselingSesi.filter((k) => k.status === 'Pemantauan').length} dalam pemantauan` },
-      { route: 'kebersihan', title: 'Biro Kebersihan', icon: '🧹', metric: `Rata-rata ${Math.round(db.kebersihanInspeksi.reduce((a, b) => a + b.totalSkor, 0) / (db.kebersihanInspeksi.length || 1))} Poin`, detail: `${db.kebersihanPiket.length} area piket harian` },
+      { route: 'kebersihan', title: 'Biro Kebersihan', icon: '🧹', metric: `Rata-rata ${avgKebersihan} Poin`, detail: `${db.kebersihanPiket.length} area piket harian` },
       { route: 'laundry', title: 'Biro Laundry', icon: '👕', metric: `${db.laundryOrder.filter((l) => l.status !== 'Diambil').length} Cucian Aktif`, detail: `${db.laundryOrder.filter((l) => l.status === 'Siap Ambil').length} siap diambil santri` },
       { route: 'sarpras', title: 'Biro Sarpras', icon: '🔧', metric: `${db.sarprasKerusakan.filter((k) => k.status !== 'Selesai').length} Kerusakan Aktif`, detail: `${db.sarprasAset.length} jenis aset tercatat` }
     ];
+
+    const annHtml = db.announcements.length
+      ? db.announcements.slice(0, 3).map((a) => `
+          <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
+            <div class="flex items-center justify-between gap-2 mb-1">
+              ${UI.statusBadge(a.prioritas)}
+              <span class="text-[11px] text-slate-400">${UI.esc(a.tanggal)}</span>
+            </div>
+            <p class="text-xs font-bold text-slate-800">${UI.esc(a.judul)}</p>
+            <p class="text-xs text-slate-600 mt-1 line-clamp-2">${UI.esc(a.isi)}</p>
+          </div>
+        `).join('')
+      : '<p class="text-xs text-slate-400 py-3">Belum ada pengumuman resmi.</p>';
+
+    const agendaHtml = db.agenda.length
+      ? db.agenda.slice(0, 3).map((ag) => `
+          <div class="flex items-start gap-3 text-xs border-l-2 border-emerald-500 pl-3 py-0.5">
+            <div>
+              <p class="font-bold text-slate-800">${UI.esc(ag.kegiatan)}</p>
+              <p class="text-slate-500 mt-0.5">${UI.esc(ag.tanggal)} • ${UI.esc(ag.waktu)} (${UI.esc(ag.tempat)})</p>
+            </div>
+          </div>
+        `).join('')
+      : '<p class="text-xs text-slate-400 py-2">Belum ada agenda terjadwal.</p>';
 
     return `
       <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -92,32 +122,12 @@ const KepalaModule = (() => {
               <h3 class="text-sm font-bold text-slate-900">📢 Pengumuman Terbaru</h3>
               <button onclick="KepalaModule.setTab('announcements')" class="text-xs font-semibold text-emerald-700 hover:underline cursor-pointer">Kelola</button>
             </div>
-            <div class="space-y-3">
-              ${db.announcements.slice(0, 3).map((a) => `
-                <div class="p-3 rounded-xl bg-slate-50 border border-slate-200/70">
-                  <div class="flex items-center justify-between gap-2 mb-1">
-                    ${UI.statusBadge(a.prioritas)}
-                    <span class="text-[11px] text-slate-400">${UI.esc(a.tanggal)}</span>
-                  </div>
-                  <p class="text-xs font-bold text-slate-800">${UI.esc(a.judul)}</p>
-                  <p class="text-xs text-slate-600 mt-1 line-clamp-2">${UI.esc(a.isi)}</p>
-                </div>
-              `).join('')}
-            </div>
+            <div class="space-y-3">${annHtml}</div>
           </div>
 
           <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
             <h3 class="text-sm font-bold text-slate-900 mb-3">📅 Agenda Terdekat</h3>
-            <div class="space-y-2.5">
-              ${db.agenda.slice(0, 3).map((ag) => `
-                <div class="flex items-start gap-3 text-xs border-l-2 border-emerald-500 pl-3 py-0.5">
-                  <div>
-                    <p class="font-bold text-slate-800">${UI.esc(ag.kegiatan)}</p>
-                    <p class="text-slate-500 mt-0.5">${UI.esc(ag.tanggal)} • ${UI.esc(ag.waktu)} (${UI.esc(ag.tempat)})</p>
-                  </div>
-                </div>
-              `).join('')}
-            </div>
+            <div class="space-y-2.5">${agendaHtml}</div>
           </div>
         </div>
       </div>
@@ -165,24 +175,31 @@ const KepalaModule = (() => {
         </div>
         ${canEdit ? `<button onclick="KepalaModule.openAnnouncementModal()" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer">+ Terbitkan Pengumuman</button>` : ''}
       </div>
-      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
-        ${db.announcements.map((a) => `
-          <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
-            <div>
-              <div class="flex items-center justify-between gap-2 mb-2">
-                ${UI.statusBadge(a.prioritas)}
-                <span class="text-xs text-slate-400">${UI.esc(a.tanggal)} • Target: ${UI.esc(a.target)}</span>
+      ${db.announcements.length === 0 ? `
+        <div class="bg-white rounded-2xl border border-dashed border-slate-300 p-10 text-center">
+          <p class="text-3xl mb-2">📢</p>
+          <p class="text-sm font-semibold text-slate-600">Belum ada pengumuman resmi diterbitkan.</p>
+        </div>
+      ` : `
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          ${db.announcements.map((a) => `
+            <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs flex flex-col justify-between">
+              <div>
+                <div class="flex items-center justify-between gap-2 mb-2">
+                  ${UI.statusBadge(a.prioritas)}
+                  <span class="text-xs text-slate-400">${UI.esc(a.tanggal)} • Target: ${UI.esc(a.target)}</span>
+                </div>
+                <h4 class="text-base font-bold text-slate-900">${UI.esc(a.judul)}</h4>
+                <p class="text-sm text-slate-600 mt-2 leading-relaxed">${UI.esc(a.isi)}</p>
               </div>
-              <h4 class="text-base font-bold text-slate-900">${UI.esc(a.judul)}</h4>
-              <p class="text-sm text-slate-600 mt-2 leading-relaxed">${UI.esc(a.isi)}</p>
+              <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
+                <span>Oleh: ${UI.esc(a.author)}</span>
+                ${canEdit ? `<button onclick="KepalaModule.deleteAnnouncement('${a.id}')" class="text-rose-600 hover:underline font-semibold cursor-pointer">Hapus</button>` : ''}
+              </div>
             </div>
-            <div class="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-              <span>Oleh: ${UI.esc(a.author)}</span>
-              ${canEdit ? `<button onclick="KepalaModule.deleteAnnouncement('${a.id}')" class="text-rose-600 hover:underline font-semibold cursor-pointer">Hapus</button>` : ''}
-            </div>
-          </div>
-        `).join('')}
-      </div>
+          `).join('')}
+        </div>
+      `}
     `;
   }
 
@@ -196,6 +213,107 @@ const KepalaModule = (() => {
       rows: db.logs,
       emptyText: 'Belum ada log aktivitas.'
     });
+  }
+
+  function renderSettings(db, canEdit) {
+    return `
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <div class="bg-white rounded-2xl border border-slate-200/80 p-5 shadow-xs">
+          <h3 class="text-base font-bold text-slate-900 mb-3">Identitas Pondok</h3>
+          <form onsubmit="KepalaModule.savePondokMeta(event)" class="space-y-3">
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Pondok Pesantren</label>
+              <input name="pondokName" required value="${UI.esc(db.meta.pondokName)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-slate-600 mb-1">Tahun Ajaran</label>
+              <input name="tahunAjaran" required value="${UI.esc(db.meta.tahunAjaran)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            </div>
+            ${canEdit ? `<button type="submit" class="w-full py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-semibold cursor-pointer">Simpan Identitas</button>` : ''}
+          </form>
+
+          <div class="mt-6 pt-5 border-t border-slate-200">
+            <h4 class="text-xs font-bold uppercase tracking-wider text-rose-700 mb-2">Zona Pemeliharaan Data</h4>
+            <p class="text-xs text-slate-500 mb-3">Gunakan Ekspor JSON di sidebar sebelum mengosongkan data.</p>
+            <button onclick="UI.confirmReset()" class="w-full py-2 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-semibold cursor-pointer">
+              Kosongkan Seluruh Data
+            </button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-2">
+          <h3 class="text-base font-bold text-slate-900 mb-3">Manajemen Akun Unit &amp; Biro</h3>
+          ${UI.table({
+            columns: [
+              { label: 'Unit / Jabatan', render: (r) => `<div class="font-bold text-slate-900">${r.icon} ${UI.esc(r.title)}</div><div class="text-xs text-slate-500">${UI.esc(r.name)}</div>` },
+              { label: 'Username', render: (r) => `<code class="px-2 py-0.5 rounded bg-slate-100 text-xs font-semibold">${UI.esc(r.username)}</code>` },
+              {
+                label: 'Aksi',
+                align: 'right',
+                render: (r) => canEdit
+                  ? `<button onclick="KepalaModule.openEditAccountModal('${r.id}')" class="px-3 py-1 rounded-lg border border-slate-200 hover:bg-slate-100 text-xs font-semibold cursor-pointer">Atur Akun / Sandi</button>`
+                  : '-'
+              }
+            ],
+            rows: db.accounts
+          })}
+        </div>
+      </div>
+    `;
+  }
+
+  function savePondokMeta(e) {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    Store.update((db) => {
+      db.meta.pondokName = fd.get('pondokName');
+      db.meta.tahunAjaran = fd.get('tahunAjaran');
+    });
+    Store.addLog('Kepala Pondok', 'Memperbarui identitas pondok & tahun ajaran');
+    App.onAuthChanged('kepala');
+    UI.toast('Identitas pondok diperbarui', 'success');
+  }
+
+  function openEditAccountModal(accId) {
+    const acc = Store.get().accounts.find((a) => a.id === accId);
+    if (!acc) return;
+    UI.openModal(`Pengaturan Akun: ${acc.title}`, `
+      <form onsubmit="KepalaModule.saveAccount(event, '${accId}')" class="space-y-3.5">
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Nama Pengurus / Petugas</label>
+          <input name="name" required value="${UI.esc(acc.name)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Username Login</label>
+          <input name="username" required value="${UI.esc(acc.username)}" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Kata Sandi Baru (kosongkan jika tidak diubah)</label>
+          <input name="password" type="password" placeholder="Isi kata sandi baru..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        </div>
+        <div class="flex justify-end gap-2 pt-2">
+          <button type="button" onclick="UI.closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold cursor-pointer">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-sm font-semibold cursor-pointer">Simpan Akun</button>
+        </div>
+      </form>
+    `);
+  }
+
+  function saveAccount(e, accId) {
+    e.preventDefault();
+    const fd = new FormData(e.target);
+    Store.update((db) => {
+      const acc = db.accounts.find((a) => a.id === accId);
+      if (acc) {
+        acc.name = fd.get('name');
+        acc.username = fd.get('username').trim().toLowerCase();
+        const pw = fd.get('password');
+        if (pw) acc.password = pw;
+      }
+    });
+    UI.closeModal();
+    App.onAuthChanged('kepala');
+    UI.toast('Akun unit berhasil diperbarui', 'success');
   }
 
   function decideApproval(id, status) {
@@ -359,6 +477,9 @@ const KepalaModule = (() => {
   return {
     render,
     setTab,
+    savePondokMeta,
+    openEditAccountModal,
+    saveAccount,
     decideApproval,
     submitDecision,
     openApprovalModal,

@@ -97,7 +97,7 @@ const KonselingModule = (() => {
         </div>
         <textarea name="ringkasan" rows="3" required placeholder="Ringkasan hasil konseling / keluhan santri..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"></textarea>
         <input name="tindakLanjut" required placeholder="Rencana tindak lanjut pembinaan" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-        <input name="konselor" required value="Ust. Farhan Nafis" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        <input name="konselor" required value="${UI.esc(Auth.getCurrentUser()?.name || '')}" placeholder="Nama konselor" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
         <div class="flex justify-end gap-2">
           <button type="button" onclick="UI.closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold cursor-pointer">Batal</button>
           <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-sm font-semibold cursor-pointer">Simpan Sesi</button>

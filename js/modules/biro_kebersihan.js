@@ -96,13 +96,15 @@ const KebersihanModule = (() => {
 
   function openInspeksiModal() {
     const db = Store.get();
+    const user = Auth.getCurrentUser();
     UI.openModal('Input Inspeksi Kebersihan Kamar', `
       <form onsubmit="KebersihanModule.saveInspeksi(event)" class="space-y-3.5">
         <div>
-          <label class="block text-xs font-semibold text-slate-600 mb-1">Pilih Kamar</label>
-          <select name="kamar" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
-            ${db.kamar.map((k) => `<option value="${UI.esc(k.nama)}">${UI.esc(k.nama)} (${UI.esc(k.komplek)})</option>`).join('')}
-          </select>
+          <label class="block text-xs font-semibold text-slate-600 mb-1">Kamar</label>
+          <input name="kamar" list="kebersihan-kamar-options" required placeholder="Pilih atau ketik nama kamar" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <datalist id="kebersihan-kamar-options">
+            ${db.kamar.map((k) => `<option value="${UI.esc(k.nama)}">${UI.esc(k.komplek)}</option>`).join('')}
+          </datalist>
         </div>
         <div class="grid grid-cols-3 gap-3">
           <div><label class="block text-xs text-slate-500 mb-1">Kerapian</label><input name="skorKerapian" type="number" min="0" max="100" required value="85" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
@@ -110,7 +112,7 @@ const KebersihanModule = (() => {
           <div><label class="block text-xs text-slate-500 mb-1">Kamar Mandi</label><input name="skorKamarMandi" type="number" min="0" max="100" required value="85" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" /></div>
         </div>
         <input name="catatan" required placeholder="Catatan inspeksi..." class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-        <input name="penilai" required value="Ust. Ridwan Kamil" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        <input name="penilai" required value="${UI.esc(user ? user.name : '')}" placeholder="Nama petugas penilai" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
         <div class="flex justify-end gap-2">
           <button type="button" onclick="UI.closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold cursor-pointer">Batal</button>
           <button type="submit" class="px-4 py-2 rounded-xl bg-emerald-700 text-white text-sm font-semibold cursor-pointer">Simpan Skor</button>

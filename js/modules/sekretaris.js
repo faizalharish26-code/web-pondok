@@ -203,15 +203,17 @@ const SekretarisModule = (() => {
         <div class="grid grid-cols-2 gap-3">
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Kamar</label>
-            <select name="kamar" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
-              ${db.kamar.map((k) => `<option ${s?.kamar === k.nama ? 'selected' : ''}>${UI.esc(k.nama)}</option>`).join('')}
-            </select>
+            <input name="kamar" list="kamar-options" required value="${UI.esc(s?.kamar || '')}" placeholder="Pilih atau ketik kamar" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <datalist id="kamar-options">
+              ${db.kamar.map((k) => `<option value="${UI.esc(k.nama)}"></option>`).join('')}
+            </datalist>
           </div>
           <div>
             <label class="block text-xs font-semibold text-slate-600 mb-1">Kelas Madin</label>
-            <select name="kelas" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
-              ${db.madinKelas.map((m) => `<option ${s?.kelas === m.nama ? 'selected' : ''}>${UI.esc(m.nama)}</option>`).join('')}
-            </select>
+            <input name="kelas" list="kelas-options" required value="${UI.esc(s?.kelas || '')}" placeholder="Pilih atau ketik kelas" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+            <datalist id="kelas-options">
+              ${db.madinKelas.map((m) => `<option value="${UI.esc(m.nama)}"></option>`).join('')}
+            </datalist>
           </div>
         </div>
         <div class="grid grid-cols-2 gap-3">

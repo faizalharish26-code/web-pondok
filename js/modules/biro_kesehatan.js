@@ -190,7 +190,7 @@ const KesehatanModule = (() => {
         <input name="tindakan" required placeholder="Tindakan & obat yang diberikan" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
         <div class="grid grid-cols-2 gap-3">
           <select name="status" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"><option>Rawat UKS</option><option>Rawat Jalan</option><option>Sembuh</option></select>
-          <input name="petugas" required value="Ns. Luthfiyah" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+          <input name="petugas" required value="${UI.esc(Auth.getCurrentUser()?.name || '')}" placeholder="Nama petugas UKS" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
         </div>
         <div class="flex justify-end gap-2">
           <button type="button" onclick="UI.closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold cursor-pointer">Batal</button>
@@ -256,7 +256,7 @@ const KesehatanModule = (() => {
         <select name="santriId" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">${UI.santriOptions()}</select>
         <input name="faskes" required placeholder="Klinik / RS Tujuan" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
         <input name="diagnosis" required placeholder="Keluhan / Diagnosis Awal" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
-        <input name="pendamping" required value="Ns. Luthfiyah" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        <input name="pendamping" required value="${UI.esc(Auth.getCurrentUser()?.name || '')}" placeholder="Nama pendamping" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
         <input type="hidden" name="status" value="Dalam Penanganan" />
         <div class="flex justify-end gap-2">
           <button type="button" onclick="UI.closeModal()" class="px-4 py-2 rounded-xl border border-slate-200 text-sm font-semibold cursor-pointer">Batal</button>

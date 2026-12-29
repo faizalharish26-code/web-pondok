@@ -6,7 +6,7 @@ const App = (() => {
   const MODULES = {
     kepala: {
       title: 'Dashboard Kepala Pondok',
-      subtitle: 'Pengawasan terpadu 9 unit/biro, persetujuan anggaran, & pengumuman resmi',
+      subtitle: 'Pengawasan terpadu 9 unit/biro, persetujuan anggaran, pengumuman, & pengaturan akun',
       handler: () => KepalaModule.render()
     },
     sekretaris: {
@@ -57,11 +57,9 @@ const App = (() => {
   };
 
   function init() {
-    Store.get(); // Initialize seed data if empty
-    renderQuickLoginGrid();
+    Store.get();
     bindLoginForm();
 
-    // Close modal on backdrop click or Escape key
     document.getElementById('modal-root').addEventListener('click', (e) => {
       if (e.target.id === 'modal-root') UI.closeModal();
     });
@@ -71,23 +69,6 @@ const App = (() => {
 
     const user = Auth.getCurrentUser();
     onAuthChanged(user ? user.defaultRoute : null);
-  }
-
-  function renderQuickLoginGrid() {
-    const grid = document.getElementById('quick-login-grid');
-    if (!grid) return;
-    grid.innerHTML = Auth.getRoles()
-      .map(
-        (r) => `
-      <button type="button" onclick="Auth.quickLogin('${r.id}')"
-        class="p-2.5 rounded-xl border border-slate-200 bg-slate-50/70 hover:bg-emerald-50 hover:border-emerald-300 transition text-left group cursor-pointer">
-        <div class="text-lg mb-1">${r.icon}</div>
-        <p class="text-xs font-bold text-slate-800 group-hover:text-emerald-800 truncate">${UI.esc(r.shortTitle)}</p>
-        <p class="text-[10px] text-slate-400 font-mono truncate">${UI.esc(r.username)}</p>
-      </button>
-    `
-      )
-      .join('');
   }
 
   function bindLoginForm() {
@@ -105,15 +86,20 @@ const App = (() => {
         return;
       }
       errBox.classList.add('hidden');
+      form.reset();
       onAuthChanged(res.user.defaultRoute);
       UI.toast(`Selamat datang, ${res.user.name}`, 'success');
     });
   }
 
   function onAuthChanged(targetRoute) {
+    const db = Store.get();
     const loginView = document.getElementById('login-view');
     const appView = document.getElementById('app-view');
     const user = Auth.getCurrentUser();
+
+    const loginPondok = document.getElementById('login-pondok-name');
+    if (loginPondok) loginPondok.textContent = db.meta.pondokName || 'Pondok Pesantren';
 
     if (!user) {
       loginView.classList.remove('hidden');
@@ -124,15 +110,11 @@ const App = (() => {
     loginView.classList.add('hidden');
     appView.classList.remove('hidden');
 
+    document.getElementById('sidebar-pondok-name').textContent = db.meta.pondokName || 'Pondok Pesantren';
+    document.getElementById('topbar-tahun-ajaran').textContent = `TA ${db.meta.tahunAjaran || '2026/2027'}`;
     document.getElementById('sidebar-role-icon').textContent = user.icon;
     document.getElementById('sidebar-user-name').textContent = user.name;
     document.getElementById('sidebar-role-title').textContent = user.title;
-
-    // Populate Quick Role Switcher dropdown
-    const select = document.getElementById('quick-role-select');
-    select.innerHTML = Auth.getRoles()
-      .map((r) => `<option value="${r.id}" ${r.id === user.id ? 'selected' : ''}>${r.icon} ${r.shortTitle}</option>`)
-      .join('');
 
     currentRoute = targetRoute && Auth.canAccessModule(targetRoute, user) ? targetRoute : user.defaultRoute;
     renderSidebar();
@@ -158,7 +140,7 @@ const App = (() => {
                   const active = currentRoute === item.id;
                   if (!accessible) {
                     return `
-                      <button onclick="UI.toast('Gunakan Quick Role Switcher di kanan atas untuk masuk sebagai ${UI.esc(item.label)}', 'info')"
+                      <button onclick="UI.toast('Akses ${UI.esc(item.label)} hanya untuk akun unit terkait atau Kepala Pondok.', 'warning')"
                         class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs font-medium text-emerald-100/40 hover:bg-white/5 transition cursor-pointer">
                         <span class="flex items-center gap-2.5"><span>${item.icon}</span><span>${UI.esc(item.label)}</span></span>
                         <span class="text-[10px]">🔒</span>
@@ -192,7 +174,7 @@ const App = (() => {
   function navigate(route) {
     const user = Auth.getCurrentUser();
     if (!Auth.canAccessModule(route, user)) {
-      UI.toast('Akses dibatasi. Beralih peran lewat dropdown di kanan atas.', 'warning');
+      UI.toast('Anda tidak memiliki izin mengakses modul ini.', 'warning');
       return;
     }
     currentRoute = route;

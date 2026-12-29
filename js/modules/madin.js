@@ -127,9 +127,10 @@ const MadinModule = (() => {
           </select>
           <input name="jam" required value="15:30 - 16:45" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
         </div>
-        <select name="kelas" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm">
-          ${db.madinKelas.map((k) => `<option>${UI.esc(k.nama)}</option>`).join('')}
-        </select>
+        <input name="kelas" list="madin-kelas-options" required placeholder="Pilih atau ketik nama kelas" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
+        <datalist id="madin-kelas-options">
+          ${db.madinKelas.map((k) => `<option value="${UI.esc(k.nama)}"></option>`).join('')}
+        </datalist>
         <input name="kitab" required placeholder="Nama Kitab & Fan Ilmu" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
         <input name="pengajar" required placeholder="Nama Ustadz/Ustadzah" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm" />
         <div class="flex justify-end gap-2">
