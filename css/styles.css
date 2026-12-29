@@ -1,0 +1,60 @@
+/* Custom enhancements on top of Tailwind CSS */
+
+.islamic-pattern {
+  background-image: radial-gradient(circle at 25px 25px, rgba(255, 255, 255, 0.25) 2px, transparent 0),
+    radial-gradient(circle at 75px 75px, rgba(251, 191, 36, 0.25) 2px, transparent 0);
+  background-size: 100px 100px;
+}
+
+.custom-scrollbar::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb {
+  background: rgba(148, 163, 184, 0.45);
+  border-radius: 9999px;
+}
+
+.custom-scrollbar::-webkit-scrollbar-thumb:hover {
+  background: rgba(100, 116, 139, 0.65);
+}
+
+@keyframes slideUpFade {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fade-up {
+  animation: slideUpFade 0.2s ease-out forwards;
+}
+
+/* Print optimization */
+@media print {
+  #sidebar,
+  header,
+  #toast-container,
+  #modal-root,
+  .no-print {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+  }
+
+  #main-content {
+    padding: 0 !important;
+    max-width: 100% !important;
+  }
+}
